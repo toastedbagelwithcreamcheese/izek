@@ -1,0 +1,180 @@
+from datetime import datetime, date
+import time
+
+# 1️⃣ Fájl beolvasása
+def beolvas(fajlnev):
+    try:
+        with open(fajlnev, "r", encoding="utf-8") as f:
+            sorok = [sor.strip() for sor in f.readlines()]
+        return sorok
+    except FileNotFoundError:
+        print("Hiba: A fájl nem található.")
+        return []
+
+# 2️⃣ Életkor kiszámítása (helyesen, hónap-nap figyelembevételével)
+def eletkor(birthdate_str):
+    birthdate = datetime.strptime(birthdate_str, "%Y-%m-%d").date()
+    today = date.today()
+    age = today.year - birthdate.year - ((today.month, today.day) < (birthdate.month, birthdate.day))
+    return age
+
+# 3️⃣ Adatok feldolgozása
+def feldolgoz(fajlnev):
+    sorok = beolvas(fajlnev)
+    if not sorok:
+        return []
+    sorok.pop(0)  # fejléc eltávolítása
+    adatok = []
+    for sor in sorok:
+        nev, szuletes, orszag, pont = sor.split(";")
+        pont = int(pont)
+        kor = eletkor(szuletes)
+        adatok.append([nev, orszag, kor, pont])
+    return adatok
+
+# 4️⃣ Szűrés és fájlba írás
+def mentes(lista):
+    try:
+        min_kor = int(input("Add meg az életkor minimum értékét: "))
+    except ValueError:
+        print("Hibás adatbevitel! Nem számot adtál meg.")
+        return
+    szurt = [elem for elem in lista if elem[2] > min_kor]
+    with open("eredmenyek.txt", "w", encoding="utf-8") as f:
+        for elem in szurt:
+            f.write(f"{elem[0]},{elem[1]},{elem[2]}\n")
+    print("A fájlba írás befejeződött.")
+
+# 5️⃣ Buborék rendezés (név szerint)
+def bubble_sort(lista):
+    n = len(lista)
+    for i in range(n):
+        for j in range(0, n - i - 1):
+            if lista[j][0] > lista[j + 1][0]:
+                lista[j], lista[j + 1] = lista[j + 1], lista[j]
+    return lista
+
+# 6️⃣ Beszúró rendezés (ország szerint)
+def insertion_sort(lista):
+    for i in range(1, len(lista)):
+        key = lista[i]
+        j = i - 1
+        while j >= 0 and lista[j][1] > key[1]:
+            lista[j + 1] = lista[j]
+            j -= 1
+        lista[j + 1] = key
+    return lista
+
+# 7️⃣ Összefésülő rendezés (életkor szerint)
+def merge_sort(lista):
+    if len(lista) <= 1:
+        return lista
+    mid = len(lista) // 2
+    left = merge_sort(lista[:mid])
+    right = merge_sort(lista[mid:])
+    return merge(left, right)
+
+def merge(left, right):
+    result = []
+    i = j = 0
+    while i < len(left) and j < len(right):
+        if left[i][2] <= right[j][2]:
+            result.append(left[i])
+            i += 1
+        else:
+            result.append(right[j])
+            j += 1
+    result.extend(left[i:])
+    result.extend(right[j:])
+    return result
+
+# 8️⃣ Kupac rendezés (pontszám szerint csökkenő)
+def heapify(lista, n, i):
+    largest = i
+    l = 2 * i + 1
+    r = 2 * i + 2
+    if l < n and lista[l][3] > lista[largest][3]:
+        largest = l
+    if r < n and lista[r][3] > lista[largest][3]:
+        largest = r
+    if largest != i:
+        lista[i], lista[largest] = lista[largest], lista[i]
+        heapify(lista, n, largest)
+
+def heap_sort(lista):
+    n = len(lista)
+    for i in range(n // 2 - 1, -1, -1):
+        heapify(lista, n, i)
+    for i in range(n - 1, 0, -1):
+        lista[i], lista[0] = lista[0], lista[i]
+        heapify(lista, i, 0)
+    return lista[::-1]  # csökkenő sorrend
+
+# 9️⃣ Rendezett adatok mentése
+def rendezett_mentes(lista):
+    while True:
+        print("\n******** RENDEZÉS ********")
+        print("(1) Név szerint (A-Z)")
+        print("(2) Ország szerint (A-Z)")
+        print("(3) Életkor szerint (növekvő)")
+        print("(4) Pontszám szerint (csökkenő)")
+        print("(5) Vissza a főmenübe")
+        valasz = input("Válassz: ")
+
+        start = time.time()
+
+        if valasz == "1":
+            rendezett = bubble_sort(lista.copy())
+            leiras = "név szerint"
+        elif valasz == "2":
+            rendezett = insertion_sort(lista.copy())
+            leiras = "ország szerint"
+        elif valasz == "3":
+            rendezett = merge_sort(lista.copy())
+            leiras = "életkor szerint"
+        elif valasz == "4":
+            rendezett = heap_sort(lista.copy())
+            leiras = "pontszám szerint"
+        elif valasz == "5":
+            return
+        else:
+            print("Érvénytelen opció.")
+            continue
+
+        end = time.time()
+
+        with open("rendezett_adatok.txt", "w", encoding="utf-8") as f:
+            f.write("Name,Country,Age,Score\n")
+            for e in rendezett:
+                f.write(f"{e[0]},{e[1]},{e[2]},{e[3]}\n")
+
+        print(f"A fájlba írás befejeződött ({leiras}).")
+        print("Rendezési idő:", round(end - start, 4), "másodperc")
+
+# 🔟 Főmenü
+def menu():
+    lista = feldolgoz("PeopleData.txt")
+    if not lista:
+        print("Nincs adat, kilépés...")
+        return
+
+    while True:
+        print("\n******** FŐMENÜ ********")
+        print("(M) Adott életkor feletti emberek mentése")
+        print("(R) Rendezett adatok mentése fájlba")
+        print("(Q) Kilépés")
+
+        valasz = input("Válassz: ").upper()
+
+        if valasz == "M":
+            mentes(lista)
+        elif valasz == "R":
+            rendezett_mentes(lista)
+        elif valasz == "Q":
+            print("Kilépés...")
+            break
+        else:
+            print("Érvénytelen opció, próbáld újra!")
+
+# ▶️ Program futtatása
+menu()
